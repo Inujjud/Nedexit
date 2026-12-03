@@ -60,23 +60,25 @@ function insights(list,i,c){const o=[],m=list[i],T=tot(list,i,c),P=i>0?tot(list,
     if(pc&&pc.cpc&&cp.cpc)o.push([cp.cpc<=pc.cpc?'up':'down','تكلفة النقرة '+fmt(cp.cpc,2)+' ريال، '+(cp.cpc<=pc.cpc?'أقل':'أعلى')+' من الشهر السابق ('+fmt(pc.cpc,2)+').'])}
   return o}
 
-function recos(list,i,c){const o=[],m=list[i],T=tot(list,i,c),ps=c.platforms||[];
-  const tp=typePerf(list,i).filter(t=>t.n>=2);if(tp.length>=2&&tp[0].imp>=1.5*tp[1].imp)o.push('محتوى «'+BT[tp[0].type]+'» يحقق متوسط ظهور '+fmt(tp[0].imp,0)+' مقابل '+fmt(tp[1].imp,0)+' لمحتوى «'+BT[tp[1].type]+'»: يُوصى برفع حصته في خطة الشهر القادم.');
-  ps.forEach((p,j)=>{const s=T.st[j];if(s.d!=null&&s.d<0&&s.imp!=null){const pr=list.slice(0,i).map(x=>((x.social||{})[p]||{}).impressions).filter(v=>v!=null);if(pr.length&&s.imp>=med(pr))o.push('ظهور '+PLAT[p]+' جيد لكن عدد المتابعين انخفض: يُوصى بإضافة دعوة صريحة للمتابعة ومراجعة ملاءمة المحتوى للجمهور المستهدف.')}
-    if(i>=2){const f=[i-2,i-1,i].map(k=>((list[k].social||{})[p]||{}).followers);if(f.every(v=>v!=null&&v===f[0]))o.push('حساب '+PLAT[p]+' لم يسجّل نمواً منذ ثلاثة أشهر: يُوصى بتغيير نوع المحتوى المنشور عليه أو إعادة تقييم الجهد المخصص له.')}
-    if(i>=2){const e=[i-2,i-1,i].map(k=>pst(list,k,p,c).er);if(e.every(v=>v!=null)&&e[2]<e[1]&&e[1]<e[0])o.push('نسبة التفاعل على '+PLAT[p]+' في انخفاض للشهر الثاني على التوالي: يُوصى بتجربة صيغ محتوى مختلفة ومراجعة أوقات النشر.')}
-    if((p==='instagram'||p==='snapchat')&&s.stories===0)o.push('لم تُنشر ستوري على '+PLAT[p]+' هذا الشهر: الستوري تحافظ على حضور الحساب بين المنشورات.')});
-  const g=(c.goals||{}).posts;if(g&&T.posts!=null&&T.posts<g*ps.length)o.push('عدد المنشورات ('+fmt(T.posts)+') أقل من المستهدف ('+fmt(g*ps.length)+'): رفع وتيرة النشر يتطلب توفير مواد بصرية كافية.');
-  if(T.inq==null)o.push('الاستفسارات غير مقيسة: يُوصى باعتماد قناة واحدة للاستفسار (رقم أو رابط) وتسجيل عددها شهرياً لربط المحتوى بالنتائج التجارية.');else if(T.inq===0)o.push('لم ترد استفسارات عبر الحسابات هذا الشهر: يُوصى بإضافة دعوة واضحة للتواصل في كل منشور تجاري.');
-  const se=m.seo||{};if(se.position!=null&&se.position>10)o.push('متوسط الترتيب في البحث ('+fmt(se.position)+') خارج الصفحة الأولى: يُوصى بتحسين عناوين الصفحات ومحتواها للكلمات الأعلى ظهوراً.');
-  if(se.clicks!=null&&se.impressions){const r=se.clicks/se.impressions*100;if(r<1)o.push('نسبة النقر في نتائج البحث ('+fmt(r,2)+'٪) منخفضة: يُوصى بمراجعة العناوين والأوصاف التعريفية للصفحات.')}
+function recosRaw(list,i,c){const o=[],m=list[i],T=tot(list,i,c),ps=c.platforms||[],add=(k,t)=>o.push({k,t});
+  const tp=typePerf(list,i).filter(t=>t.n>=2);if(tp.length>=2&&tp[0].imp>=1.5*tp[1].imp)add('type','محتوى «'+BT[tp[0].type]+'» يحقق متوسط ظهور '+fmt(tp[0].imp,0)+' مقابل '+fmt(tp[1].imp,0)+' لمحتوى «'+BT[tp[1].type]+'»: يُوصى برفع حصته في خطة الشهر القادم.');
+  ps.forEach((p,j)=>{const s=T.st[j];if(s.d!=null&&s.d<0&&s.imp!=null){const pr=list.slice(0,i).map(x=>((x.social||{})[p]||{}).impressions).filter(v=>v!=null);if(pr.length&&s.imp>=med(pr))add('follow:'+p,'ظهور '+PLAT[p]+' جيد لكن عدد المتابعين انخفض: يُوصى بإضافة دعوة صريحة للمتابعة ومراجعة ملاءمة المحتوى للجمهور المستهدف.')}
+    if(i>=2){const f=[i-2,i-1,i].map(k=>((list[k].social||{})[p]||{}).followers);if(f.every(v=>v!=null&&v===f[0]))add('stag:'+p,'حساب '+PLAT[p]+' لم يسجّل نمواً منذ ثلاثة أشهر: يُوصى بتغيير نوع المحتوى المنشور عليه أو إعادة تقييم الجهد المخصص له.')}
+    if(i>=2){const e=[i-2,i-1,i].map(k=>pst(list,k,p,c));if(e.every(v=>v.er!=null&&!v.man)&&e[2].er<e[1].er&&e[1].er<e[0].er)add('er:'+p,'نسبة التفاعل على '+PLAT[p]+' في انخفاض للشهر الثاني على التوالي: يُوصى بتجربة صيغ محتوى مختلفة ومراجعة أوقات النشر.')}
+    if((p==='instagram'||p==='snapchat')&&s.stories===0)add('story:'+p,'لم تُنشر ستوري على '+PLAT[p]+' هذا الشهر: الستوري تحافظ على حضور الحساب بين المنشورات.')});
+  const g=(c.goals||{}).posts;if(g&&T.posts!=null&&T.posts<g*ps.length)add('posts','عدد المنشورات ('+fmt(T.posts)+') أقل من المستهدف ('+fmt(g*ps.length)+'): رفع وتيرة النشر يتطلب توفير مواد بصرية كافية.');
+  if(T.inq==null)add('inq','الاستفسارات غير مقيسة: يُوصى باعتماد قناة واحدة للاستفسار (رقم أو رابط) وتسجيل عددها شهرياً لربط المحتوى بالنتائج التجارية.');else if(T.inq===0)add('inq','لم ترد استفسارات عبر الحسابات هذا الشهر: يُوصى بإضافة دعوة واضحة للتواصل في كل منشور تجاري.');
+  const se=m.seo||{};if(se.position!=null&&se.position>10)add('seopos','متوسط الترتيب في البحث ('+fmt(se.position)+') خارج الصفحة الأولى: يُوصى بتحسين عناوين الصفحات ومحتواها للكلمات الأعلى ظهوراً.');
+  if(se.clicks!=null&&se.impressions){const r=se.clicks/se.impressions*100;if(r<1)add('seoctr','نسبة النقر في نتائج البحث ('+fmt(r,2)+'٪) منخفضة: يُوصى بمراجعة العناوين والأوصاف التعريفية للصفحات.')}
   const cp=camp(m),pc=i>0?camp(list[i-1]):null;
-  if(!cp)o.push('لا توجد حملات مدفوعة هذا الشهر، والنتائج المسجّلة عضوية بالكامل: تخصيص ميزانية إعلانية يرفع الوصول إلى جمهور جديد.');
-  else{if(cp.ctr!=null&&cp.ctr<1)o.push('نسبة النقر في الحملات ('+fmt(cp.ctr,2)+'٪) منخفضة: يُوصى بتجديد المواد الإعلانية ومراجعة الاستهداف.');
-    if(cp.spend>0&&cp.clicks>0&&!cp.conversions)o.push('الحملات جلبت نقرات دون تحويلات مسجّلة: يُوصى بمراجعة صفحة الهبوط وإعداد تتبّع التحويلات.');
-    if(pc&&pc.cpa&&cp.cpa&&cp.cpa>pc.cpa*1.2)o.push('تكلفة التحويل ارتفعت من '+fmt(pc.cpa,2)+' إلى '+fmt(cp.cpa,2)+' ريال: يُوصى بإيقاف الحملات الأعلى تكلفة وتحويل ميزانيتها للأفضل أداءً.');
-    const best=(m.campaigns||[]).map(k=>({k,x:cm(k)})).filter(z=>z.x.cpa!=null).sort((a,b)=>a.x.cpa-b.x.cpa);if(best.length>1)o.push('أفضل حملة من حيث تكلفة التحويل «'+(best[0].k.name||'—')+'» ('+fmt(best[0].x.cpa,2)+' ريال): يُوصى بزيادة ميزانيتها.')}
+  if(!cp)add('nocamp','لا توجد حملات مدفوعة هذا الشهر، والنتائج المسجّلة عضوية بالكامل: تخصيص ميزانية إعلانية يرفع الوصول إلى جمهور جديد.');
+  else{if(cp.ctr!=null&&cp.ctr<1)add('campctr','نسبة النقر في الحملات ('+fmt(cp.ctr,2)+'٪) منخفضة: يُوصى بتجديد المواد الإعلانية ومراجعة الاستهداف.');
+    if(cp.spend>0&&cp.clicks>0&&!cp.conversions)add('campconv','الحملات جلبت نقرات دون تحويلات مسجّلة: يُوصى بمراجعة صفحة الهبوط وإعداد تتبّع التحويلات.');
+    if(pc&&pc.cpa&&cp.cpa&&cp.cpa>pc.cpa*1.2)add('campcpa','تكلفة التحويل ارتفعت من '+fmt(pc.cpa,2)+' إلى '+fmt(cp.cpa,2)+' ريال: يُوصى بإيقاف الحملات الأعلى تكلفة وتحويل ميزانيتها للأفضل أداءً.');
+    const best=(m.campaigns||[]).map(k=>({k,x:cm(k)})).filter(z=>z.x.cpa!=null).sort((a,b)=>a.x.cpa-b.x.cpa);if(best.length>1)add('campbest','أفضل حملة من حيث تكلفة التحويل «'+(best[0].k.name||'—')+'» ('+fmt(best[0].x.cpa,2)+' ريال): يُوصى بزيادة ميزانيتها.')}
   return o}
+/* التوصيات كما تظهر للعميل: بعد إخفاء ما أخفاه الفريق وتطبيق تعديلاته على الصياغة */
+function recos(list,i,c){const m=list[i];if(m.recoOff)return[];const h=m.recoHide||[],e=m.recoEdit||{};return recosRaw(list,i,c).filter(r=>!h.includes(r.k)).map(r=>e[r.k]||r.t)}
 
 function exec(list,i,c){const m=list[i],T=tot(list,i,c),P=i>0?tot(list,i-1,c):null,ps=c.platforms||[],gi=P?pct(T.imp,P.imp):null;let up=0,dn=0;
   if(T.d>0)up++;if(T.d<0)dn++;if(gi!=null&&gi>5)up++;if(gi!=null&&gi<-5)dn++;if(P&&T.inq!=null&&P.inq!=null){if(T.inq>P.inq)up++;if(T.inq<P.inq)dn++}
@@ -162,5 +164,5 @@ function report(c,list,month,onMonth){if(!list.length)return el('p',{class:'empt
   return f}
 
 function flat(r){return Object.assign({month:r.month,visible:r.visible!==false},JSON.parse(JSON.stringify(r.data||{})))}
-window.RP={MN,PLAT,SRC,SER,BT,el,rep,fmt,num,pct,sgn,ml,ms,hex,pst,tot,camp,cm,report,animate,flat};
+window.RP={MN,PLAT,SRC,SER,BT,el,rep,fmt,num,pct,sgn,ml,ms,hex,pst,tot,camp,cm,recosRaw,report,animate,flat};
 })();
