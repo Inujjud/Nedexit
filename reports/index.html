@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<title>تقرير الأداء الرقمي — مخرج نجد</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Kufam:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
+<script src="assets/core.js"></script>
+</head>
+<body>
+<nav><div class="in" id="nav"></div></nav>
+<div class="wrap" id="app"><p class="empty" style="margin-top:60px">جارٍ التحميل…</p></div>
+<script>
+"use strict";
+const {el,rep}=RP,sb=supabase.createClient(RP_CONFIG.url,RP_CONFIG.key),app=document.getElementById('app'),S={c:null,list:[],month:null};
+function nav(inn){rep(document.getElementById('nav'),el('div',{class:'brand'},'مخرج نجد',el('small',{text:'تقارير الأداء الرقمي'})),el('div',{class:'sp'}),inn?el('button',{class:'btn g s',text:'تسجيل الخروج',onclick:async()=>{await sb.auth.signOut();S.c=null;login()}}):null)}
+function msg(t,extra){rep(app,el('div',{class:'login'},el('p',{class:'empty',text:t}),extra))}
+function login(err){nav(false);document.documentElement.style.setProperty('--cl','#C8813A');const e=el('input',{type:'email',dir:'ltr',autocomplete:'username',required:true}),p=el('input',{type:'password',dir:'ltr',autocomplete:'current-password',required:true}),st=el('div',{class:'st',text:err||''});
+  rep(app,el('form',{class:'login rv',onsubmit:async ev=>{ev.preventDefault();st.textContent='جارٍ التحقق…';const r=await sb.auth.signInWithPassword({email:e.value.trim(),password:p.value});if(r.error){st.textContent='بيانات الدخول غير صحيحة.';return}load()}},el('div',{class:'ey',text:'بوابة العملاء'}),el('h1',{text:'تسجيل الدخول'}),el('div',{class:'f'},el('label',{text:'البريد الإلكتروني'}),e),el('div',{class:'f'},el('label',{text:'كلمة المرور'}),p),el('button',{class:'btn',type:'submit',text:'دخول'}),st))}
+function draw(){document.documentElement.style.setProperty('--cl',RP.hex(S.c.accent)||'#C8813A');rep(app,RP.report(S.c,S.list,S.month,m=>{S.month=m;draw();scrollTo(0,0)}));RP.animate(app)}
+async function load(){try{const {data:{session}}=await sb.auth.getSession();if(!session){login();return}nav(true);
+  const {data:p}=await sb.from('rpt_profiles').select('role,client_id').eq('id',session.user.id).maybeSingle();
+  if(!p){msg('هذا الحساب غير مرتبط بأي تقرير. يُرجى التواصل مع مخرج نجد.');return}
+  if(p.role==='admin'){msg('هذا حساب إدارة. صفحة العملاء مخصصة لحسابات العملاء.',el('a',{class:'btn',href:'admin.html',style:'text-align:center;text-decoration:none',text:'الانتقال إلى لوحة الإدخال'}));return}
+  const [c,m]=await Promise.all([sb.from('rpt_clients').select('id,name,accent,platforms,baseline,goals').eq('id',p.client_id).maybeSingle(),sb.from('rpt_months').select('month,visible,data').eq('client_id',p.client_id).order('month')]);
+  if(c.error||m.error||!c.data){msg('تعذّر تحميل التقرير. يُرجى المحاولة لاحقاً.');return}
+  S.c=c.data;S.list=m.data.map(RP.flat);S.month=S.list.length?S.list[S.list.length-1].month:null;draw()}catch(e){msg('تعذّر تحميل التقرير. يُرجى المحاولة لاحقاً.')}}
+nav(false);load();
+</script>
+</body>
+</html>
