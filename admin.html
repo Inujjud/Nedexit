@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<title>لوحة الإدخال — مخرج نجد</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Kufam:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
+<script src="assets/core.js"></script>
+</head>
+<body>
+<nav><div class="in" id="nav"></div></nav>
+<div class="wrap" id="app"><p class="empty" style="margin-top:60px">جارٍ التحميل…</p></div>
+<script>
+"use strict";
+const {el,rep,fmt,num,ml,PLAT,SRC,BT,SER,hex,pst,sgn}=RP,sb=supabase.createClient(RP_CONFIG.url,RP_CONFIG.key),app=document.getElementById('app');
+const SF=[['followers','المتابعون نهاية الشهر'],['reach','الوصول'],['impressions','الظهور'],['likes','الإعجابات'],['comments','التعليقات'],['shares','المشاركات'],['saves','الحفظ'],['posts','عدد المنشورات'],['reels','عدد الريلز/الفيديو'],['stories','عدد الستوري'],['profileVisits','زيارات الملف'],['linkClicks','نقرات الرابط'],['inquiries','الاستفسارات']];
+const TABS=[['social','حسابات التواصل'],['posts','المحتوى'],['seo','محركات البحث'],['camp','الحملات'],['notes','الملخص والتوصيات'],['review','مراجعة البيانات'],['client','العميل وحسابات الدخول'],['preview','معاينة صفحة العميل'],['new','عميل جديد']];
+const ERR={bad_email:'البريد الإلكتروني غير صحيح.',short_password:'كلمة المرور يجب ألا تقل عن 8 أحرف.',no_client:'العميل غير موجود.',forbidden:'غير مصرّح.',unauthorized:'انتهت الجلسة. يُرجى تسجيل الدخول من جديد.',not_client_user:'الحساب ليس حساب عميل.'};
+const S={clients:[],cid:null,months:[],notes:{},tab:'social',em:null,draft:null,dnote:null,cdraft:null,accounts:[],pm:null,st:''};
+const cl=()=>S.clients.find(c=>c.id===S.cid)||null,all=()=>S.months.slice().sort((a,b)=>a.month<b.month?-1:1);
+function stat(t){if(t!=null)S.st=t;const e=document.getElementById('st');if(e)e.textContent=S.st}
+function clean(o){if(Array.isArray(o))return o.map(clean).filter(v=>!(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length));if(o&&typeof o==='object'){const r={};for(const k in o){const v=clean(o[k]);if(v!=null&&v!=='')r[k]=v}return r}return o}
+function fld(lb,o,k,t,cls,cb){return el('div',{class:'f'+(cls?' '+cls:'')},el('label',{text:lb}),el('input',{type:'text',inputmode:t==='n'?'decimal':null,dir:t==='n'?'ltr':null,value:o[k]??'',oninput:e=>{o[k]=t==='n'?num(e.target.value):e.target.value;cb&&cb()}}))}
+function sel(lb,o,k,opts){return el('div',{class:'f'},el('label',{text:lb}),el('select',{onchange:e=>o[k]=e.target.value},Object.keys(opts).map(v=>el('option',{value:v,text:opts[v],selected:(o[k]||'')===v}))))}
+
+function nav(inn){const n=document.getElementById('nav');rep(n,el('div',{class:'brand'},'مخرج نجد',el('small',{text:'لوحة إدخال بيانات العملاء'})),el('div',{class:'sp'}),
+  inn&&S.clients.length?el('select',{'aria-label':'العميل',onchange:async e=>{S.cid=e.target.value;S.draft=null;S.cdraft=null;S.pm=null;await loadClient();render()}},S.clients.map(c=>el('option',{value:c.id,text:c.name,selected:c.id===S.cid}))):null,
+  inn?el('a',{class:'btn g s',href:'index.html',target:'_blank',rel:'noopener',style:'text-decoration:none',text:'رابط بوابة العملاء'}):null,
+  inn?el('button',{class:'btn g s',text:'تسجيل الخروج',onclick:async()=>{await sb.auth.signOut();login()}}):null)}
+
+function login(err){nav(false);const e=el('input',{type:'email',dir:'ltr',autocomplete:'username',required:true}),p=el('input',{type:'password',dir:'ltr',autocomplete:'current-password',required:true,minlength:8}),st=el('div',{class:'st',text:err||''});
+  rep(app,el('form',{class:'login rv',onsubmit:async ev=>{ev.preventDefault();st.textContent='جارٍ التحقق…';const r=await sb.auth.signInWithPassword({email:e.value.trim(),password:p.value});if(r.error){st.textContent='بيانات الدخول غير صحيحة، أو البريد لم يُؤكَّد بعد.';return}boot()}},
+    el('div',{class:'ey',text:'لوحة الإدخال'}),el('h1',{text:'دخول فريق مخرج نجد'}),el('div',{class:'f'},el('label',{text:'البريد الإلكتروني'}),e),el('div',{class:'f'},el('label',{text:'كلمة المرور'}),p),el('button',{class:'btn',type:'submit',text:'دخول'}),
+    el('button',{class:'btn g',type:'button',text:'إنشاء حساب المدير لأول مرة',onclick:async()=>{if(!e.value||p.value.length<8){st.textContent='يُدخل البريد وكلمة مرور لا تقل عن 8 أحرف ثم يُضغط الزر.';return}st.textContent='جارٍ الإنشاء…';const r=await sb.auth.signUp({email:e.value.trim(),password:p.value,options:{emailRedirectTo:location.href.split('#')[0]}});st.textContent=r.error?'تعذّر إنشاء الحساب: '+r.error.message:(r.data.session?'':'أُرسلت رسالة تأكيد إلى البريد. بعد التأكيد يُسجَّل الدخول من هنا.');if(r.data&&r.data.session)boot()}}),st,
+    el('p',{class:'muted',text:'صلاحية الإدارة تُمنح فقط للبريد المصرّح له مسبقاً.'})))}
+
+async function boot(){try{const {data:{session}}=await sb.auth.getSession();if(!session){login();return}
+  const {data:p}=await sb.from('rpt_profiles').select('role').eq('id',session.user.id).maybeSingle();
+  if(!p||p.role!=='admin'){nav(false);rep(app,el('div',{class:'login'},el('p',{class:'empty',text:'هذا الحساب لا يملك صلاحية الإدارة.'}),el('button',{class:'btn g',text:'تسجيل الخروج',onclick:async()=>{await sb.auth.signOut();login()}})));return}
+  const {data:c,error}=await sb.from('rpt_clients').select('*').order('created_at');if(error)throw error;S.clients=c||[];S.cid=S.clients.length?S.clients[0].id:null;await loadClient();render()}catch(e){rep(app,el('p',{class:'empty',style:'margin-top:60px',text:'تعذّر تحميل البيانات. يُرجى المحاولة لاحقاً.'}))}}
+async function loadClient(){S.months=[];S.notes={};S.accounts=[];S.em=null;if(!S.cid)return;const [m,n,a]=await Promise.all([sb.from('rpt_months').select('month,visible,data').eq('client_id',S.cid).order('month'),sb.from('rpt_months_internal').select('month,notes').eq('client_id',S.cid),sb.from('rpt_profiles').select('id,email,created_at').eq('client_id',S.cid).order('created_at')]);
+  S.months=(m.data||[]).map(RP.flat);(n.data||[]).forEach(r=>S.notes[r.month]=r.notes||{});S.accounts=a.data||[]}
+
+function setDraft(c,month){const ex=S.months.find(m=>m.month===month);const d=ex?JSON.parse(JSON.stringify(ex)):{month,visible:true};d.social=d.social||{};(c.platforms||[]).forEach(p=>d.social[p]=d.social[p]||{});d.posts=d.posts||[];d.seo=d.seo||{};d.seo.queries=d.seo.queries||[];d.seo.pages=d.seo.pages||[];d.campaigns=d.campaigns||[];S.draft=d;S.dnote=JSON.parse(JSON.stringify(S.notes[month]||{}));S.em=month}
+async function saveMonth(c){const d=clean(S.draft),vis=S.draft.visible!==false;delete d.month;delete d.visible;stat('جارٍ الحفظ…');
+  const r=await sb.from('rpt_months').upsert({client_id:c.id,month:S.em,visible:vis,data:d,updated_at:new Date().toISOString()});if(r.error){stat('تعذّر الحفظ: '+r.error.message);return}
+  const nt=clean(S.dnote||{});const r2=await sb.from('rpt_months_internal').upsert({client_id:c.id,month:S.em,notes:nt});if(r2.error){stat('حُفظت البيانات وتعذّر حفظ الملاحظات الداخلية: '+r2.error.message);return}
+  const rec=RP.flat({month:S.em,visible:vis,data:d}),i=S.months.findIndex(m=>m.month===S.em);if(i>=0)S.months[i]=rec;else S.months.push(rec);S.notes[S.em]=nt;S.st='تم حفظ بيانات '+ml(S.em)+'.';render()}
+async function saveClient(){const d=clean(S.cdraft);if(!d.name){stat('اسم العميل مطلوب.');return}if(!(d.platforms||[]).length){stat('يجب اختيار منصة واحدة على الأقل.');return}if(d.accent&&!hex(d.accent)){stat('لون العميل يجب أن يكون بصيغة ‎#RRGGBB.');return}
+  const row={name:d.name,accent:d.accent||null,platforms:d.platforms,baseline:d.baseline||{},goals:d.goals||{}};stat('جارٍ الحفظ…');
+  const r=d.id?await sb.from('rpt_clients').update(row).eq('id',d.id).select().single():await sb.from('rpt_clients').insert(row).select().single();if(r.error){stat('تعذّر الحفظ: '+r.error.message);return}
+  const i=S.clients.findIndex(c=>c.id===r.data.id);if(i>=0)S.clients[i]=r.data;else{S.clients.push(r.data);S.cid=r.data.id;S.draft=null;await loadClient()}S.cdraft=null;S.tab='client';S.st='تم حفظ بيانات العميل.';render()}
+async function fn(body){const r=await sb.functions.invoke(RP_CONFIG.fn,{body});if(r.error)return{error:'تعذّر الاتصال بالخادم.'};if(r.data&&r.data.error)return{error:ERR[r.data.error]||r.data.error};return r.data}
+
+function flags(list,c){const o=[];list.forEach((m,i)=>{(c.platforms||[]).forEach(p=>{const s=pst(list,i,p,c),n=PLAT[p],nt=(S.notes[m.month]||{})[p];
+    if(nt)o.push([m.month,n+': '+nt]);
+    if(s.f==null)o.push([m.month,n+': عدد المتابعين غير مُدخل.']);else if(s.prev!=null&&s.prev>20&&(s.f>s.prev*3||s.f<s.prev*.5))o.push([m.month,n+': تغيّر غير معتاد في المتابعين ('+fmt(s.prev)+' ← '+fmt(s.f)+') يحتاج تأكيداً.']);
+    if(s.man)o.push([m.month,n+': نسبة التفاعل ('+fmt(s.er)+'٪) مُدخلة يدوياً دون أرقام التفاعل.']);
+    if(s.inter!=null&&s.imp!=null&&s.inter>s.imp)o.push([m.month,n+': مجموع التفاعلات أعلى من الظهور.']);
+    if(s.reach!=null&&s.imp!=null&&s.reach>s.imp)o.push([m.month,n+': الوصول أعلى من الظهور.']);
+    if(i===list.length-1){if(s.inq==null)o.push([m.month,n+': الاستفسارات غير مُدخلة.']);if(s.reach==null)o.push([m.month,n+': الوصول غير مُدخل.'])}});
+    if(i===list.length-1&&!(m.posts||[]).some(p=>p.impressions!=null))o.push([m.month,'المحتوى: لا توجد منشورات بأرقامها، فلا يُحسب أداء أنواع المحتوى.']);
+    if(m.visible===false)o.push([m.month,'الشهر مخفي عن العميل.'])});return o}
+
+/* قراءة تقرير الحملات المُصدَّر من قوقل ادز (CSV أو TSV، عربي أو إنجليزي) */
+const COL={name:['campaign','campaign name','الحملة','اسم الحملة'],type:['campaign type','نوع الحملة'],impressions:['impr','impressions','مرات الظهور','مرّات الظهور','الانطباعات'],clicks:['clicks','النقرات','عدد النقرات'],spend:['cost','التكلفة','spend'],conversions:['conversions','conv','الإحالات الناجحة','التحويلات']};
+const nrm=s=>String(s||'').replace(/^﻿/,'').trim().toLowerCase().replace(/[."]/g,'');
+function parseAds(text){const lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());const dl=lines.some(l=>l.includes('\t'))?'\t':lines.filter(l=>l.includes(';')).length>lines.filter(l=>l.includes(',')).length?';':',';
+  const split=l=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===dl){o.push(c);c=''}else c+=ch}o.push(c);return o.map(s=>s.trim())};
+  let hi=-1,idx={};for(let i=0;i<lines.length;i++){const h=split(lines[i]).map(nrm),m={};for(const k in COL){const j=h.findIndex(x=>COL[k].includes(x));if(j>=0)m[k]=j}if(m.name!=null&&(m.impressions!=null||m.clicks!=null||m.spend!=null)){hi=i;idx=m;break}}
+  if(hi<0)return{error:'لم يُعثر على أعمدة الحملات في الملف. يُصدَّر التقرير من قوقل ادز ← الحملات ← تنزيل ← CSV.'};
+  const out=[];for(let i=hi+1;i<lines.length;i++){const r=split(lines[i]),name=r[idx.name]||'';if(!name||name==='--'||/^(total|الإجمالي|المجموع|إجمالي)/i.test(name))continue;const g=k=>idx[k]!=null?num(r[idx[k]]):null;const row={source:'google',name,type:idx.type!=null?r[idx.type]:'',spend:g('spend'),impressions:g('impressions'),clicks:g('clicks'),conversions:g('conversions')};if(row.spend==null&&row.impressions==null&&row.clicks==null)continue;out.push(row)}
+  return{rows:out,cols:Object.keys(idx)}}
+async function readFile(f){const b=new Uint8Array(await f.arrayBuffer());if(b[0]===0xFF&&b[1]===0xFE)return new TextDecoder('utf-16le').decode(b);if(b[0]===0xFE&&b[1]===0xFF)return new TextDecoder('utf-16be').decode(b);return new TextDecoder('utf-8').decode(b)}
+
+function render(){nav(true);const c=cl();document.documentElement.style.setProperty('--cl',hex(c&&c.accent)||'#C8813A');const w=el('div',{class:'rv'});
+  if(!c&&S.tab!=='new')S.tab='new';
+  w.append(el('header',{class:'hero',style:'padding-bottom:6px'},el('div',{class:'ey',text:'إدخال البيانات'}),el('h1',{style:'font-size:32px',text:S.tab==='new'?'عميل جديد':c.name})));
+  w.append(el('div',{class:'tabs'},TABS.filter(t=>c||t[0]==='new').map(t=>el('button',{class:S.tab===t[0]?'on':'',text:t[1],onclick:()=>{S.tab=t[0];S.st='';S.cdraft=null;render()}}))));
+  const body=el('div');w.append(body);rep(app,w);
+  if(S.tab==='new'||S.tab==='client'){clientTab(body,c);return}
+  const list=all();
+  if(S.tab==='preview'){const v=list.filter(m=>m.visible!==false);rep(body,el('p',{class:'muted',text:'هذا ما يظهر للعميل عند دخوله بحسابه (الأشهر المخفية لا تظهر).'}),RP.report(c,v,S.pm,m=>{S.pm=m;render()}));RP.animate(body);return}
+  if(S.tab==='review'){const fl=flags(list,c);rep(body,el('p',{class:'lb',style:'margin-bottom:12px',text:'ملاحظات داخلية على البيانات المُدخلة. لا تظهر للعميل.'}),fl.length?fl.map(x=>el('div',{class:'flag'},el('b',{text:ml(x[0])}),x[1])):el('p',{class:'empty',text:'لا توجد ملاحظات.'}));return}
+  if(!S.draft||S.draftFor!==c.id){const now=new Date();setDraft(c,S.em||(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')));S.draftFor=c.id}
+  const d=S.draft,ex=S.months.some(m=>m.month===S.em);
+  body.append(el('div',{class:'card',style:'display:flex;gap:14px;align-items:end;flex-wrap:wrap'},el('div',{class:'f'},el('label',{text:'الشهر'}),el('input',{type:'month',dir:'ltr',value:S.em,onchange:e=>{if(e.target.value){setDraft(c,e.target.value);S.st='';render()}}})),el('span',{class:'tag',text:ex?'شهر مُدخل — تعديل':'شهر جديد'}),el('label',{class:'ck'},el('input',{type:'checkbox',checked:d.visible!==false,onchange:e=>d.visible=e.target.checked}),'ظاهر للعميل'),el('div',{class:'sp'}),el('span',{class:'st',id:'st',text:S.st}),el('button',{class:'btn',text:'حفظ الشهر',onclick:()=>saveMonth(c)})));
+  if(S.tab==='social'){(c.platforms||[]).forEach((p,j)=>{const o=d.social[p],lv=el('div',{class:'live'});const up=()=>{const tmp=list.filter(m=>m.month!==S.em).concat([d]).sort((a,b)=>a.month<b.month?-1:1),k=tmp.findIndex(m=>m.month===S.em),s=pst(tmp,k,p,c);lv.textContent='القراءة: التغيّر في المتابعين '+sgn(s.d)+(s.prev!=null?' (السابق '+fmt(s.prev)+')':'')+' · التفاعلات '+fmt(s.inter)+' · نسبة التفاعل '+(s.er==null?'—':fmt(s.er)+'%'+(s.man?' (يدوية)':''))};
+      body.append(el('div',{class:'card',style:'margin-top:14px'},el('div',{class:'ph'},el('span',{class:'dot',style:'background:'+SER[j%3]}),el('h3',{text:PLAT[p]})),el('div',{class:'fg'},SF.map(x=>fld(x[1],o,x[0],'n','',up)),o.erManual!=null?fld('نسبة تفاعل يدوية % (أشهر سابقة)',o,'erManual','n','',up):null,fld('ملاحظة داخلية (لا تظهر للعميل)',S.dnote,p,'t','w')),lv));up()})}
+  if(S.tab==='posts'){const q=el('div');const draw=()=>rep(q,d.posts.length?d.posts.map((r,i)=>el('div',{class:'rowf'},sel('المنصة',r,'platform',Object.assign({'':'—'},Object.fromEntries((c.platforms||[]).map(p=>[p,PLAT[p]])))),fld('العنوان / الوصف',r,'title','t'),sel('النوع',r,'type',BT),fld('الوصول',r,'reach','n'),fld('الظهور',r,'impressions','n'),fld('إعجاب',r,'likes','n'),fld('تعليق',r,'comments','n'),fld('مشاركة',r,'shares','n'),fld('حفظ',r,'saves','n'),el('button',{class:'btn g s',text:'حذف',onclick:()=>{d.posts.splice(i,1);draw()}}))):el('p',{class:'lb',text:'لا يوجد محتوى مُدخل لهذا الشهر.'}));
+    body.append(el('div',{class:'card',style:'margin-top:14px'},el('div',{class:'lb',style:'margin-bottom:6px',text:'يُدخل كل منشور بأرقامه (أو أفضل 3 على الأقل لكل منصة). منها يُحسب أفضل محتوى وأداء كل نوع.'}),q,el('button',{class:'btn g s',style:'margin-top:10px',text:'+ إضافة محتوى',onclick:()=>{d.posts.push({platform:(c.platforms||[])[0]||'',type:''});draw()}})));draw()}
+  if(S.tab==='seo'){const mk=(arr,lb,cols)=>{const q=el('div');const draw=()=>rep(q,arr.map((r,i)=>el('div',{class:'rowf'},fld(lb,r,'q','t'),cols.map(x=>fld(x[1],r,x[0],'n')),el('button',{class:'btn g s',text:'حذف',onclick:()=>{arr.splice(i,1);draw()}}))),el('button',{class:'btn g s',style:'margin-top:10px',text:'+ إضافة',onclick:()=>{arr.push({});draw()}}));draw();return q};
+    body.append(el('div',{class:'card',style:'margin-top:14px'},el('div',{class:'lb',style:'margin-bottom:10px',text:'من Google Search Console ← الأداء ← الشهر المحدد'}),el('div',{class:'fg'},fld('النقرات',d.seo,'clicks','n'),fld('الظهور في البحث',d.seo,'impressions','n'),fld('متوسط الترتيب',d.seo,'position','n'),fld('الصفحات المفهرسة',d.seo,'indexed','n')),el('div',{class:'lb',style:'margin:16px 0 4px',text:'أبرز كلمات البحث'}),mk(d.seo.queries,'كلمة البحث',[['clicks','النقرات'],['impressions','الظهور'],['position','الترتيب']]),el('div',{class:'lb',style:'margin:16px 0 4px',text:'أبرز الصفحات'}),mk(d.seo.pages,'رابط الصفحة',[['clicks','النقرات'],['impressions','الظهور']])))}
+  if(S.tab==='camp'){const q=el('div'),up=el('div',{class:'st'});const draw=()=>rep(q,d.campaigns.length?d.campaigns.map((r,i)=>el('div',{class:'rowf'},sel('المصدر',r,'source',SRC),fld('اسم الحملة',r,'name','t'),fld('النوع / الهدف',r,'type','t'),fld('الإنفاق (ريال)',r,'spend','n'),fld('الظهور',r,'impressions','n'),fld('النقرات',r,'clicks','n'),fld('التحويلات',r,'conversions','n'),el('button',{class:'btn g s',text:'حذف',onclick:()=>{d.campaigns.splice(i,1);draw()}}))):el('p',{class:'lb',text:'لا توجد حملات مُدخلة لهذا الشهر.'}));
+    body.append(el('div',{class:'card',style:'margin-top:14px'},el('div',{class:'ph'},el('h3',{text:'استيراد من قوقل ادز'})),el('p',{class:'lb',style:'margin-bottom:8px',text:'من قوقل ادز: الحملات ← تحديد نطاق الشهر ← تنزيل ← ‎.csv. يُرفع الملف هنا فتُقرأ الحملات وأرقامها آلياً، وتُستبدل حملات قوقل ادز المُدخلة لهذا الشهر.'}),el('input',{type:'file',accept:'.csv,.tsv,.txt,text/csv',onchange:async e=>{const f=e.target.files[0];if(!f)return;try{const r=parseAds(await readFile(f));if(r.error){up.textContent=r.error;return}d.campaigns=d.campaigns.filter(k=>k.source!=='google').concat(r.rows);up.textContent='قُرئت '+r.rows.length+' حملة من الملف'+(r.cols.includes('conversions')?'':' (الملف لا يحتوي عمود التحويلات)')+'. تُراجع ثم يُضغط «حفظ الشهر».';draw()}catch(x){up.textContent='تعذّرت قراءة الملف.'}e.target.value=''}}),up),
+      el('div',{class:'card',style:'margin-top:14px'},el('div',{class:'lb',style:'margin-bottom:6px',text:'نسبة النقر وتكلفة النقرة والتحويل تُحسب آلياً. حملات المنصات الأخرى تُضاف يدوياً.'}),q,el('button',{class:'btn g s',style:'margin-top:10px',text:'+ إضافة حملة يدوياً',onclick:()=>{d.campaigns.push({source:'meta'});draw()}})));draw()}
+  if(S.tab==='notes'){const ta=(lb,k)=>el('div',{class:'f',style:'margin-top:12px'},el('label',{text:lb}),el('textarea',{value:d[k]||'',oninput:e=>d[k]=e.target.value}));body.append(el('div',{class:'card',style:'margin-top:14px'},ta('ملخص الفريق (يظهر في الملخص التنفيذي)','summary'),ta('المطلوب من العميل (يظهر في الملخص التنفيذي؛ عند تركه فارغاً تُعرض أول توصية آلية)','asks'),ta('توصيات الفريق للشهر القادم (تظهر فوق التوصيات الآلية)','recommendation')))}}
+
+function clientTab(body,c){const isNew=S.tab==='new';if(!S.cdraft)S.cdraft=!isNew&&c?JSON.parse(JSON.stringify(c)):{name:'',accent:'',platforms:[],baseline:{},goals:{followers:{}}};const d=S.cdraft;d.baseline=d.baseline||{};d.goals=d.goals||{};d.goals.followers=d.goals.followers||{};d.platforms=d.platforms||[];
+  const pf=el('div',{class:'card',style:'margin-top:14px'});const drawP=()=>rep(pf,el('div',{class:'lb',style:'margin-bottom:8px',text:'لكل منصة: عدد المتابعين قبل أول شهر مُدخل، والهدف المستهدف (اختياري)'}),d.platforms.length?d.platforms.map(p=>el('div',{class:'rowf'},el('b',{text:PLAT[p]}),fld('المتابعون عند البداية',d.baseline,p,'n'),fld('هدف المتابعين',d.goals.followers,p,'n'))):el('p',{class:'lb',text:'لم تُختر منصات بعد.'}),el('div',{class:'fg',style:'margin-top:12px'},fld('هدف المنشورات شهرياً لكل منصة (اختياري)',d.goals,'posts','n')));
+  body.append(el('div',{class:'card'},el('div',{class:'fg'},fld('اسم العميل',d,'name','t','w'),fld('لون العميل (hex من هويته الفعلية)',d,'accent','t')),el('div',{class:'lb',style:'margin:14px 0 6px',text:'المنصات المُدارة'}),el('div',{style:'display:flex;gap:16px;flex-wrap:wrap'},Object.keys(PLAT).map(p=>el('label',{class:'ck'},el('input',{type:'checkbox',checked:d.platforms.includes(p),onchange:e=>{if(e.target.checked){if(!d.platforms.includes(p))d.platforms.push(p)}else d.platforms=d.platforms.filter(x=>x!==p);drawP()}}),PLAT[p])))),pf,el('div',{style:'display:flex;gap:12px;align-items:center;margin-top:16px'},el('button',{class:'btn',text:isNew?'إضافة العميل':'حفظ بيانات العميل',onclick:saveClient}),el('span',{class:'st',id:'st',text:S.st})));drawP();
+  if(isNew||!c)return;
+  const box=el('div',{class:'card',style:'margin-top:14px'}),ast=el('div',{class:'st'});const e=el('input',{type:'email',dir:'ltr',autocomplete:'off'}),p=el('input',{type:'text',dir:'ltr',autocomplete:'off',minlength:8});
+  const drawA=()=>rep(box,el('div',{class:'ph'},el('h3',{text:'حسابات دخول العميل'})),el('p',{class:'lb',style:'margin-bottom:8px',text:'كل حساب يفتح صفحة قراءة هذا العميل فقط من بوابة العملاء، دون صلاحية تعديل ودون الوصول لبيانات أي عميل آخر.'}),
+    S.accounts.length?S.accounts.map(a=>el('div',{class:'acc'},el('b',{text:a.email||'—'}),el('div',{class:'sp'}),el('button',{class:'btn g s',text:'تغيير كلمة المرور',onclick:async()=>{if(p.value.length<8){ast.textContent='تُكتب كلمة المرور الجديدة (8 أحرف على الأقل) في خانة كلمة المرور بالأسفل ثم يُضغط الزر.';return}const r=await fn({action:'password',user_id:a.id,password:p.value});ast.textContent=r.error||'تم تغيير كلمة المرور.';if(!r.error)p.value=''}}),el('button',{class:'btn g s',text:'حذف الحساب',onclick:async ev=>{if(ev.target.dataset.c!=='1'){ev.target.dataset.c='1';ev.target.textContent='تأكيد الحذف';return}const r=await fn({action:'delete',user_id:a.id});if(r.error){ast.textContent=r.error;return}S.accounts=S.accounts.filter(x=>x.id!==a.id);ast.textContent='تم حذف الحساب.';drawA()}}))):el('p',{class:'lb',text:'لا توجد حسابات بعد.'}),
+    el('div',{class:'rowf',style:'border:0;margin-top:8px'},el('div',{class:'f'},el('label',{text:'بريد الحساب الجديد'}),e),el('div',{class:'f'},el('label',{text:'كلمة المرور (8 أحرف على الأقل)'}),p),el('button',{class:'btn',text:'إنشاء حساب',onclick:async()=>{ast.textContent='جارٍ الإنشاء…';const r=await fn({action:'create',client_id:c.id,email:e.value,password:p.value});if(r.error){ast.textContent=r.error;return}S.accounts.push({id:r.id,email:e.value.trim().toLowerCase()});e.value='';p.value='';ast.textContent='تم إنشاء الحساب. تُسلَّم بيانات الدخول للعميل مع رابط بوابة العملاء.';drawA()}})),ast);
+  body.append(box);drawA()}
+nav(false);boot();
+</script>
+</body>
+</html>
