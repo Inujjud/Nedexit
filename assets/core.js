@@ -5,6 +5,7 @@ const MN=['يناير','فبراير','مارس','أبريل','مايو','يون
 const PLAT={instagram:'إنستقرام',linkedin:'لينكدإن',x:'إكس',tiktok:'تيك توك',snapchat:'سناب شات',facebook:'فيسبوك',youtube:'يوتيوب'};
 const SRC={google:'قوقل ادز',meta:'ميتا',x:'إكس',linkedin:'لينكدإن',tiktok:'تيك توك',snapchat:'سناب شات',other:'أخرى'};
 const SER=['var(--e)','var(--p)','var(--sys)'];
+const SECS=[['exec','الملخص التنفيذي'],['kpi','المؤشرات الرئيسية'],['insights','قراءة الشهر'],['analysis','التحليل المقارن'],['social','حسابات التواصل'],['content','أداء المحتوى'],['seo','محركات البحث'],['camp','الحملات الإعلانية'],['recos','التوصيات للشهر القادم']];
 const BT={'':'غير محدد',post:'منشور',reel:'ريلز',carousel:'كاروسيل',story:'ستوري',video:'فيديو',text:'نصي'};
 
 function el(t,p,...k){const e=document.createElement(t);if(p)for(const a in p){const v=p[a];if(v==null||v===false)continue;if(a==='class')e.className=v;else if(a==='text')e.textContent=v;else if(a.slice(0,2)==='on')e.addEventListener(a.slice(2),v);else if(a==='style')e.style.cssText=v;else if(a==='value')e.value=v;else if(a==='checked')e.checked=!!v;else e.setAttribute(a,v===true?'':v)}for(const c of k.flat(3))if(c!=null&&c!==false)e.append(c);return e}
@@ -36,29 +37,31 @@ function pcalc(p){const parts=[p.likes,p.comments,p.shares,p.saves].filter(v=>v!
 function typePerf(list,i){const g={};for(let k=0;k<=i;k++)(list[k].posts||[]).forEach(p=>{if(p.impressions==null)return;const t=p.type||'';(g[t]=g[t]||[]).push(p)});
   return Object.keys(g).map(t=>({type:t,n:g[t].length,imp:avg(g[t].map(p=>p.impressions)),er:avg(g[t].map(p=>pcalc(p).er))})).sort((a,b)=>b.imp-a.imp)}
 
-function insights(list,i,c){const o=[],m=list[i],T=tot(list,i,c),P=i>0?tot(list,i-1,c):null,ps=c.platforms||[];
+function insightsRaw(list,i,c){const o=[],m=list[i],T=tot(list,i,c),P=i>0?tot(list,i-1,c):null,ps=c.platforms||[];
   const wf=T.st.map((s,j)=>({...s,p:ps[j]})).filter(s=>s.d!=null);
-  if(wf.length){const d=T.d;if(d>0)o.push(['up','ارتفع إجمالي المتابعين بمقدار '+fmt(d)+' ليصل إلى '+fmt(T.f)+'.']);else if(d<0)o.push(['down','انخفض إجمالي المتابعين بمقدار '+fmt(-d)+' ليصل إلى '+fmt(T.f)+'.']);else o.push(['note','استقر إجمالي المتابعين عند '+fmt(T.f)+' دون تغيّر عن الشهر السابق.']);
-    const b=wf.filter(s=>s.d>0).sort((a,b)=>b.d-a.d)[0];if(b&&wf.length>1)o.push(['up','أعلى نمو في المتابعين على '+PLAT[b.p]+' بزيادة '+fmt(b.d)+(b.prev?' ('+sgp(pct(b.f,b.prev))+')':'')+'.']);
-    wf.filter(s=>s.d<0).forEach(s=>o.push(['down','سجّل حساب '+PLAT[s.p]+' انخفاضاً بمقدار '+fmt(-s.d)+' في المتابعين.']))}
-  const base0=ps.map(p=>(c.baseline||{})[p]).filter(v=>v!=null);if(base0.length===ps.length&&T.f!=null){const b0=base0.reduce((a,b)=>a+b,0);if(b0>0&&i>0)o.push(['note','منذ بداية القياس ارتفع إجمالي المتابعين من '+fmt(b0)+' إلى '+fmt(T.f)+' ('+sgp(pct(T.f,b0))+').'])}
-  if(T.imp!=null){const g=P?pct(T.imp,P.imp):null;if(g==null)o.push(['note','إجمالي الظهور خلال الشهر '+fmt(T.imp)+'.']);else o.push([g>=0?'up':'down','إجمالي الظهور '+fmt(T.imp)+'، '+(g>=0?'بارتفاع ':'بانخفاض ')+fmt(Math.abs(g))+'٪ عن الشهر السابق.']);
-    const a3=avg([1,2,3].map(k=>i-k>=0?tot(list,i-k,c).imp:null));if(i>=3&&a3)o.push([T.imp>=a3?'up':'down','الظهور '+(T.imp>=a3?'أعلى':'أقل')+' من متوسط الأشهر الثلاثة السابقة ('+fmt(a3,0)+') بنسبة '+fmt(Math.abs(pct(T.imp,a3)))+'٪.']);
-    const sh=T.st.map((s,j)=>({p:ps[j],v:s.imp||0})).sort((a,b)=>b.v-a.v)[0];if(sh&&ps.length>1&&T.imp>0)o.push(['note',PLAT[sh.p]+' مصدر '+fmt(sh.v/T.imp*100,0)+'٪ من إجمالي الظهور.'])}
-  ps.forEach((p,j)=>{const s=T.st[j];if(s.imp==null)return;const pr=list.slice(0,i).map(x=>((x.social||{})[p]||{}).impressions).filter(v=>v!=null);if(pr.length<3)return;const md=med(pr);if(md<=0)return;if(s.imp>=3*md)o.push(['up','ظهور '+PLAT[p]+' بلغ '+fmt(s.imp)+'، أي نحو '+fmt(s.imp/md)+' أضعاف مستواه المعتاد ('+fmt(md)+').']);else if(s.imp<=md/3)o.push(['down','ظهور '+PLAT[p]+' ('+fmt(s.imp)+') أقل بوضوح من مستواه المعتاد ('+fmt(md)+').'])});
-  if(T.reach!=null&&T.f)o.push(['note','الوصول يعادل '+fmt(T.reach/T.f*100,0)+'٪ من عدد المتابعين'+(T.reach>T.f?'، أي أن المحتوى يصل إلى جمهور خارج المتابعين.':'.')]);
-  const er=T.st.map((s,j)=>({...s,p:ps[j]})).filter(s=>s.er!=null).sort((a,b)=>b.er-a.er)[0];if(er&&ps.length>1)o.push(['note','أعلى نسبة تفاعل على '+PLAT[er.p]+' ('+fmt(er.er)+'٪).']);
-  if(T.inter!=null&&T.posts)o.push(['note','متوسط التفاعل للمنشور الواحد '+fmt(T.inter/T.posts)+'، ومتوسط الظهور للمنشور '+fmt(div(T.imp,T.posts),0)+'.']);
-  else if(T.imp!=null&&T.posts)o.push(['note','متوسط الظهور للمنشور الواحد '+fmt(T.imp/T.posts,0)+'.']);
-  const tp=(m.posts||[]).filter(p=>p.impressions!=null).sort((a,b)=>b.impressions-a.impressions)[0];if(tp)o.push(['up','أعلى محتوى هذا الشهر «'+(tp.title||BT[tp.type||''])+'» على '+(PLAT[tp.platform]||'')+' بـ '+fmt(tp.impressions)+' ظهور.']);
-  if(T.inq!=null)o.push([T.inq>0?'up':'note','عدد الاستفسارات الواردة عبر الحسابات: '+fmt(T.inq)+(P&&P.inq!=null?' (الشهر السابق '+fmt(P.inq)+')':'')+'.']);
+  if(wf.length){const d=T.d;if(d>0)o.push(['fol','up','ارتفع إجمالي المتابعين بمقدار '+fmt(d)+' ليصل إلى '+fmt(T.f)+'.']);else if(d<0)o.push(['fol','down','انخفض إجمالي المتابعين بمقدار '+fmt(-d)+' ليصل إلى '+fmt(T.f)+'.']);else o.push(['fol','note','استقر إجمالي المتابعين عند '+fmt(T.f)+' دون تغيّر عن الشهر السابق.']);
+    const b=wf.filter(s=>s.d>0).sort((a,b)=>b.d-a.d)[0];if(b&&wf.length>1)o.push(['folbest','up','أعلى نمو في المتابعين على '+PLAT[b.p]+' بزيادة '+fmt(b.d)+(b.prev?' ('+sgp(pct(b.f,b.prev))+')':'')+'.']);
+    wf.filter(s=>s.d<0).forEach(s=>o.push(['foldrop:'+s.p+'','down','سجّل حساب '+PLAT[s.p]+' انخفاضاً بمقدار '+fmt(-s.d)+' في المتابعين.']))}
+  const base0=ps.map(p=>(c.baseline||{})[p]).filter(v=>v!=null);if(base0.length===ps.length&&T.f!=null){const b0=base0.reduce((a,b)=>a+b,0);if(b0>0&&i>0)o.push(['since','note','منذ بداية القياس ارتفع إجمالي المتابعين من '+fmt(b0)+' إلى '+fmt(T.f)+' ('+sgp(pct(T.f,b0))+').'])}
+  if(T.imp!=null){const g=P?pct(T.imp,P.imp):null;if(g==null)o.push(['imp','note','إجمالي الظهور خلال الشهر '+fmt(T.imp)+'.']);else o.push(['imp',g>=0?'up':'down','إجمالي الظهور '+fmt(T.imp)+'، '+(g>=0?'بارتفاع ':'بانخفاض ')+fmt(Math.abs(g))+'٪ عن الشهر السابق.']);
+    const a3=avg([1,2,3].map(k=>i-k>=0?tot(list,i-k,c).imp:null));if(i>=3&&a3)o.push(['imp3',T.imp>=a3?'up':'down','الظهور '+(T.imp>=a3?'أعلى':'أقل')+' من متوسط الأشهر الثلاثة السابقة ('+fmt(a3,0)+') بنسبة '+fmt(Math.abs(pct(T.imp,a3)))+'٪.']);
+    const sh=T.st.map((s,j)=>({p:ps[j],v:s.imp||0})).sort((a,b)=>b.v-a.v)[0];if(sh&&ps.length>1&&T.imp>0)o.push(['share','note',PLAT[sh.p]+' مصدر '+fmt(sh.v/T.imp*100,0)+'٪ من إجمالي الظهور.'])}
+  ps.forEach((p,j)=>{const s=T.st[j];if(s.imp==null)return;const pr=list.slice(0,i).map(x=>((x.social||{})[p]||{}).impressions).filter(v=>v!=null);if(pr.length<3)return;const md=med(pr);if(md<=0)return;if(s.imp>=3*md)o.push(['anom:'+p+'','up','ظهور '+PLAT[p]+' بلغ '+fmt(s.imp)+'، أي نحو '+fmt(s.imp/md)+' أضعاف مستواه المعتاد ('+fmt(md)+').']);else if(s.imp<=md/3)o.push(['anom:'+p+'','down','ظهور '+PLAT[p]+' ('+fmt(s.imp)+') أقل بوضوح من مستواه المعتاد ('+fmt(md)+').'])});
+  if(T.reach!=null&&T.f)o.push(['reachrate','note','الوصول يعادل '+fmt(T.reach/T.f*100,0)+'٪ من عدد المتابعين'+(T.reach>T.f?'، أي أن المحتوى يصل إلى جمهور خارج المتابعين.':'.')]);
+  const er=T.st.map((s,j)=>({...s,p:ps[j]})).filter(s=>s.er!=null).sort((a,b)=>b.er-a.er)[0];if(er&&ps.length>1)o.push(['ertop','note','أعلى نسبة تفاعل على '+PLAT[er.p]+' ('+fmt(er.er)+'٪).']);
+  if(T.inter!=null&&T.posts)o.push(['perpost','note','متوسط التفاعل للمنشور الواحد '+fmt(T.inter/T.posts)+'، ومتوسط الظهور للمنشور '+fmt(div(T.imp,T.posts),0)+'.']);
+  else if(T.imp!=null&&T.posts)o.push(['perpost','note','متوسط الظهور للمنشور الواحد '+fmt(T.imp/T.posts,0)+'.']);
+  const tp=(m.posts||[]).filter(p=>p.impressions!=null).sort((a,b)=>b.impressions-a.impressions)[0];if(tp)o.push(['toppost','up','أعلى محتوى هذا الشهر «'+(tp.title||BT[tp.type||''])+'» على '+(PLAT[tp.platform]||'')+' بـ '+fmt(tp.impressions)+' ظهور.']);
+  if(T.inq!=null)o.push(['inq',T.inq>0?'up':'note','عدد الاستفسارات الواردة عبر الحسابات: '+fmt(T.inq)+(P&&P.inq!=null?' (الشهر السابق '+fmt(P.inq)+')':'')+'.']);
   const se=m.seo||{},pse=i>0?(list[i-1].seo||{}):{};
-  if(se.clicks!=null){const g=pct(se.clicks,pse.clicks);o.push([g==null||g>=0?'up':'down','نقرات محركات البحث '+fmt(se.clicks)+(g==null?'':'، '+(g>=0?'بارتفاع ':'بانخفاض ')+fmt(Math.abs(g))+'٪ عن الشهر السابق')+'.'])}
-  if(se.position!=null&&pse.position!=null&&se.position!==pse.position)o.push([se.position<pse.position?'up':'down','متوسط الترتيب في نتائج البحث '+(se.position<pse.position?'تحسّن':'تراجع')+' من '+fmt(pse.position)+' إلى '+fmt(se.position)+'.']);
+  if(se.clicks!=null){const g=pct(se.clicks,pse.clicks);o.push(['seoclk',g==null||g>=0?'up':'down','نقرات محركات البحث '+fmt(se.clicks)+(g==null?'':'، '+(g>=0?'بارتفاع ':'بانخفاض ')+fmt(Math.abs(g))+'٪ عن الشهر السابق')+'.'])}
+  if(se.position!=null&&pse.position!=null&&se.position!==pse.position)o.push(['seopos',se.position<pse.position?'up':'down','متوسط الترتيب في نتائج البحث '+(se.position<pse.position?'تحسّن':'تراجع')+' من '+fmt(pse.position)+' إلى '+fmt(se.position)+'.']);
   const cp=camp(m),pc=i>0?camp(list[i-1]):null;
-  if(cp){o.push(['note','نُفّذت '+fmt(cp.n)+' حملة بإنفاق '+fmt(cp.spend)+' ريال حققت '+fmt(cp.impressions)+' ظهوراً و'+fmt(cp.clicks)+' نقرة'+(cp.conversions?' و'+fmt(cp.conversions)+' تحويلاً بتكلفة '+fmt(cp.cpa,2)+' ريال للتحويل':'')+'.']);
-    if(pc&&pc.cpc&&cp.cpc)o.push([cp.cpc<=pc.cpc?'up':'down','تكلفة النقرة '+fmt(cp.cpc,2)+' ريال، '+(cp.cpc<=pc.cpc?'أقل':'أعلى')+' من الشهر السابق ('+fmt(pc.cpc,2)+').'])}
-  return o}
+  if(cp){o.push(['camp','note','نُفّذت '+fmt(cp.n)+' حملة بإنفاق '+fmt(cp.spend)+' ريال حققت '+fmt(cp.impressions)+' ظهوراً و'+fmt(cp.clicks)+' نقرة'+(cp.conversions?' و'+fmt(cp.conversions)+' تحويلاً بتكلفة '+fmt(cp.cpa,2)+' ريال للتحويل':'')+'.']);
+    if(pc&&pc.cpc&&cp.cpc)o.push(['cpc',cp.cpc<=pc.cpc?'up':'down','تكلفة النقرة '+fmt(cp.cpc,2)+' ريال، '+(cp.cpc<=pc.cpc?'أقل':'أعلى')+' من الشهر السابق ('+fmt(pc.cpc,2)+').'])}
+  return o.map(x=>({k:x[0],tone:x[1],t:x[2]}))}
+
+function insights(list,i,c){const m=list[i];if(m.insOff)return[];const h=m.insHide||[],e=m.insEdit||{};return insightsRaw(list,i,c).filter(r=>!h.includes(r.k)).map(r=>[r.tone,e[r.k]||r.t])}
 
 function recosRaw(list,i,c){const o=[],m=list[i],T=tot(list,i,c),ps=c.platforms||[],add=(k,t)=>o.push({k,t});
   const tp=typePerf(list,i).filter(t=>t.n>=2);if(tp.length>=2&&tp[0].imp>=1.5*tp[1].imp)add('type','محتوى «'+BT[tp[0].type]+'» يحقق متوسط ظهور '+fmt(tp[0].imp,0)+' مقابل '+fmt(tp[1].imp,0)+' لمحتوى «'+BT[tp[1].type]+'»: يُوصى برفع حصته في خطة الشهر القادم.');
@@ -80,7 +83,7 @@ function recosRaw(list,i,c){const o=[],m=list[i],T=tot(list,i,c),ps=c.platforms|
 /* التوصيات كما تظهر للعميل: بعد إخفاء ما أخفاه الفريق وتطبيق تعديلاته على الصياغة */
 function recos(list,i,c){const m=list[i];if(m.recoOff)return[];const h=m.recoHide||[],e=m.recoEdit||{};return recosRaw(list,i,c).filter(r=>!h.includes(r.k)).map(r=>e[r.k]||r.t)}
 
-function exec(list,i,c){const m=list[i],T=tot(list,i,c),P=i>0?tot(list,i-1,c):null,ps=c.platforms||[],gi=P?pct(T.imp,P.imp):null;let up=0,dn=0;
+function execRaw(list,i,c){const m=list[i],T=tot(list,i,c),P=i>0?tot(list,i-1,c):null,ps=c.platforms||[],gi=P?pct(T.imp,P.imp):null;let up=0,dn=0;
   if(T.d>0)up++;if(T.d<0)dn++;if(gi!=null&&gi>5)up++;if(gi!=null&&gi<-5)dn++;if(P&&T.inq!=null&&P.inq!=null){if(T.inq>P.inq)up++;if(T.inq<P.inq)dn++}
   const verdict=up&&!dn?'شهر نمو':dn&&!up?'شهر تراجع':up&&dn?'شهر متباين':'شهر مستقر';
   const result='المتابعون '+fmt(T.f)+' ('+sgn(T.d)+')، الظهور '+fmt(T.imp)+(gi!=null?' ('+sgp(gi)+')':'')+(T.inq!=null?'، الاستفسارات '+fmt(T.inq):'')+'.';
@@ -89,6 +92,7 @@ function exec(list,i,c){const m=list[i],T=tot(list,i,c),P=i>0?tot(list,i-1,c):nu
     const tp=(m.posts||[]).filter(p=>p.impressions!=null).sort((a,b)=>b.impressions-a.impressions)[0];if(tp)cause+=' أعلى محتوى: «'+(tp.title||BT[tp.type||''])+'» بـ '+fmt(tp.impressions)+' ظهور.';
     const cp=camp(m);if(cp&&cp.spend)cause+=' الحملات المدفوعة أسهمت بـ '+fmt(cp.impressions)+' ظهوراً.'}
   return{verdict,result,cause}}
+function exec(list,i,c){const r=execRaw(list,i,c),e=list[i].execEdit||{};return{verdict:e.verdict||r.verdict,result:e.result||r.result,cause:e.cause||r.cause}}
 
 function chart(vals,sel,color,type){const W=300,H=70,p=type==='bar'?14:7,n=vals.length,s=sv('svg',{viewBox:'0 0 '+W+' '+H,class:'ch','aria-hidden':'true'});const nums=vals.filter(v=>v!=null);if(!nums.length)return s;
   const mx=Math.max(...nums),mn=type==='bar'?0:Math.min(...nums),rg=(mx-mn)||1,step=n>1?(W-2*p)/(n-1):0,X=i=>n>1?W-p-i*step:W/2,Y=v=>H-p-((v-mn)/rg)*(H-2*p);
@@ -160,9 +164,10 @@ function report(c,list,month,onMonth){if(!list.length)return el('p',{class:'empt
     Object.keys(bysrc).map(sr=>el('div',{class:'card',style:'margin-top:14px'},el('div',{class:'ph'},el('h3',{text:SRC[sr]||sr})),tbl(['الحملة','النوع','الإنفاق','الظهور','النقرات','نسبة النقر','تكلفة النقرة','تكلفة الألف','التحويلات','معدل التحويل','تكلفة التحويل','حصة الإنفاق'],bysrc[sr].map(k=>{const x=cm(k);return el('tr',null,el('td',{style:'white-space:normal;min-width:150px',text:k.name||'—'}),el('td',{text:k.type||'—'}),el('td',{text:fmt(k.spend,2)}),el('td',{text:fmt(k.impressions)}),el('td',{text:fmt(k.clicks)}),el('td',{text:x.ctr==null?'—':fmt(x.ctr,2)+'%'}),el('td',{text:fmt(x.cpc,2)}),el('td',{text:fmt(x.cpm,2)}),el('td',{text:fmt(k.conversions)}),el('td',{text:x.cr==null?'—':fmt(x.cr,2)+'%'}),el('td',{text:fmt(x.cpa,2)}),el('td',{text:cp.spend?fmt((k.spend||0)/cp.spend*100,0)+'%':'—'}))}),860)))]:el('p',{class:'empty',text:'لا توجد حملات مسجّلة لهذا الشهر.'})));
   /* التوصيات */
   f.append(sec(++n,'التوصيات للشهر القادم','',m.recommendation?el('div',{class:'note',style:'margin-bottom:14px'},el('h3',{text:'توصيات الفريق'}),m.recommendation):null,rc.length?el('ol',{class:'rc'},rc.map(t=>el('li',null,el('span',{text:t})))):(!m.recommendation?el('p',{class:'empty',text:'لا توجد توصيات لهذا الشهر.'}):null)));
+  const hs=m.hideSec||[];let q=0;Array.from(f.querySelectorAll('section.sec')).forEach((x,k)=>{if(hs.includes(SECS[k][0]))x.remove();else{q++;x.querySelector('.sh i').textContent=String(q).padStart(2,'0')}});
   f.append(el('p',{class:'foot',text:'نسبة التفاعل = (الإعجابات + التعليقات + المشاركات + الحفظ) ÷ الوصول × 100، وعند غياب الوصول تُحسب على الظهور. القيم الموسومة «يدوية» أُدخلت كنسبة جاهزة دون تفاصيلها. إعداد: مخرج نجد.'}));
   return f}
 
 function flat(r){return Object.assign({month:r.month,visible:r.visible!==false},JSON.parse(JSON.stringify(r.data||{})))}
-window.RP={MN,PLAT,SRC,SER,BT,el,rep,fmt,num,pct,sgn,ml,ms,hex,pst,tot,camp,cm,recosRaw,report,animate,flat};
+window.RP={MN,PLAT,SRC,SER,BT,el,rep,fmt,num,pct,sgn,ml,ms,hex,pst,tot,camp,cm,recosRaw,insightsRaw,execRaw,SECS,report,animate,flat};
 })();
