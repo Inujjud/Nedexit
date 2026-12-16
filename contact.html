@@ -2,10 +2,26 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Njdexit — تواصل معنا</title>
-<link rel="stylesheet" href="style.css?v=20260915-formal">
+<title>تواصل مع مخرج نجد | استشارة مجانية لمشروعك</title>
+<meta name="description" content="تواصل مع مخرج نجد عبر واتساب أو البريد الإلكتروني، واحجز استشارة مجانية مدتها ١٥ دقيقة لفهم احتياج مشروعك وتحديد الخدمات المناسبة له.">
+<link rel="canonical" href="https://njdexit.sa/contact.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#080706">
+<link rel="icon" type="image/png" href="logo.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="مخرج نجد">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:title" content="تواصل مع مخرج نجد | استشارة مجانية لمشروعك">
+<meta property="og:description" content="تواصل مع مخرج نجد عبر واتساب أو البريد الإلكتروني، واحجز استشارة مجانية مدتها ١٥ دقيقة لفهم احتياج مشروعك وتحديد الخدمات المناسبة له.">
+<meta property="og:url" content="https://njdexit.sa/contact.html">
+<meta property="og:image" content="https://njdexit.sa/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="kufam.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=20261216-seo">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@200;300;400;500&display=swap" rel="stylesheet">
-
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"الرئيسية","item":"https://njdexit.sa/"},{"@type":"ListItem","position":2,"name":"تواصل معنا","item":"https://njdexit.sa/contact.html"}]},{"@type":"ContactPage","name":"تواصل مع مخرج نجد","url":"https://njdexit.sa/contact.html","about":{"@id":"https://njdexit.sa/#org"}}]}</script>
 </head>
 <body>
 <div class="cur" id="CUR"><div class="cur-r" id="CR"></div><div class="cur-d" id="CD"></div></div>
@@ -16,7 +32,7 @@
 </a>
 
 <nav id="NAV">
-  <a href="index.html" class="nav-logo"><img src="logo.png" alt="Njdexit"></a>
+  <a href="index.html" class="nav-logo"><img src="logo.png" alt="مخرج نجد — Njdexit"></a>
   <ul class="nav-links">
     <li><a href="index.html" >الرئيسية</a></li>
     <li><a href="portfolio.html" >أعمالنا</a></li>
@@ -43,7 +59,7 @@
   <div class="ctg">
     <div class="rv">
       <p class="slbl">تواصل معنا</p>
-      <h2 class="cth">تواصل معنا<br><em>نبدأ من احتياجك</em></h2>
+      <h1 class="cth">تواصل معنا<br><em>نبدأ من احتياجك</em></h1>
       <p class="ctp">يسعدنا التعرّف إلى مشروعك ومتطلباته، وتحديد الخدمات المناسبة لأهدافك.</p>
       <div class="ctl">
         <a href="mailto:info@njdexit.sa" class="ctlk"><span class="ctlki">✉</span><span class="ctlkv">info@njdexit.sa</span></a>
@@ -70,12 +86,18 @@
   <a href="https://wa.me/966558822002?text=أرغب%20في%20طلب%20استشارة%20مجانية%20من%20Njdexit" class="cb-btn" target="_blank">احجز الاستشارة →</a>
 </div>
 <footer>
-  <div class="ftl"><img src="logo.png" alt="Njdexit"></div>
+  <div class="ftl"><img src="logo.png" alt="مخرج نجد — Njdexit"></div>
   <p class="ftc">مخرج نجد — حلول الأعمال<br><span style="opacity:.6;font-size:10px">© 2025 Njdexit — info@njdexit.sa — +966 55 882 2002 — njdexit.sa</span></p>
   <div class="ftl2"><a href="#">Instagram</a><a href="#">X</a><a href="#">LinkedIn</a></div>
 </footer>
 <script>
-document.getElementById("FSUB").addEventListener("click",function(){this.textContent="تم الإرسال ✓";this.style.background="#1a5c2e";setTimeout(()=>{this.textContent="أرسل رسالتك";this.style.background=""},3000)});
+document.getElementById("FSUB").addEventListener("click",function(){
+  var b=this,f=document.querySelectorAll(".fw .fi"),v=[].map.call(f,function(x){return x.value.trim()});
+  if(!v[0]||!v[3]){b.textContent="يرجى كتابة الاسم واحتياجات المشروع";setTimeout(function(){b.textContent="أرسل رسالتك"},2500);return}
+  var t="طلب جديد من موقع مخرج نجد\nالاسم: "+v[0]+(v[1]?"\nالشركة / المشروع: "+v[1]:"")+(v[2]?"\nالبريد الإلكتروني: "+v[2]:"")+"\nاحتياجات المشروع: "+v[3];
+  window.open("https://wa.me/966558822002?text="+encodeURIComponent(t),"_blank");
+  b.textContent="جارٍ فتح واتساب لإرسال الطلب";setTimeout(function(){b.textContent="أرسل رسالتك"},3000);
+});
 </script>
 <script>
 const CUR=document.getElementById("CUR");
